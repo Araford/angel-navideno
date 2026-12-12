@@ -51,9 +51,9 @@
           <span class="absolute left-3.5 top-3.5 text-xl">🔎</span>
         </div>
         <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-          <span id="estado-conexion" class="inline-flex items-center gap-1.5 font-medium text-emerald-700">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            Conectando...
+          <span id="estado-conexion" class="inline-flex items-center gap-1.5 font-medium text-amber-700">
+            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+            Conectando con la nube...
           </span>
           <button type="button" onclick="exportarCSV()" class="text-slate-600 hover:text-red-700 font-medium underline">
             📥 Descargar lista en Excel (CSV)
@@ -143,7 +143,6 @@
 
   <div id="toast" class="fixed bottom-5 right-5 left-5 sm:left-auto bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl text-sm font-medium hidden z-50 text-center"></div>
 
-  <!-- Script independiente para navegación y utilidades -->
   <script>
     window.participantes = [];
 
@@ -168,7 +167,7 @@
       var toast = document.getElementById("toast");
       toast.textContent = msg;
       toast.classList.remove("hidden");
-      setTimeout(function() { toast.classList.add("hidden"); }, 3500);
+      setTimeout(function() { toast.classList.add("hidden"); }, 4500);
     }
 
     function escapeHtml(str) {
@@ -262,7 +261,6 @@
     }
   </script>
 
-  <!-- Módulo Firebase aislado -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import {
@@ -283,16 +281,32 @@
     const db = getFirestore(app);
     const deseosRef = collection(db, "ahijados");
 
+    let conectado = false;
+    setTimeout(() => {
+      if (!conectado) {
+        document.getElementById("estado-conexion").innerHTML = '<span class="w-2 h-2 rounded-full bg-red-500"></span> Sin respuesta de Firestore (revisa base de datos y reglas)';
+      }
+    }, 6000);
+
     const q = query(deseosRef, orderBy("nombre", "asc"));
     onSnapshot(q, (snapshot) => {
+      conectado = true;
       window.participantes = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
       document.getElementById("contador-total").textContent = window.participantes.length;
       document.getElementById("estado-conexion").innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Conectado en tiempo real';
       window.filtrarLista();
     }, (error) => {
-      document.getElementById("estado-conexion").innerHTML = '<span class="w-2 h-2 rounded-full bg-red-500"></span> Error de permisos en Firebase';
-      document.getElementById("lista-tarjetas").innerHTML = '<div class="col-span-full bg-amber-50 border border-amber-200 rounded-2xl p-6 text-center text-amber-900"><p class="font-bold">⚠️ Firebase bloqueó la lectura</p><p class="text-sm mt-1">Detalle: ' + error.message + '</p></div>';
+      conectado = true;
+      document.getElementById("estado-conexion").innerHTML = '<span class="w-2 h-2 rounded-full bg-red-500"></span> Error: ' + error.code;
+      document.getElementById("lista-tarjetas").innerHTML = '<div class="col-span-full bg-amber-50 border border-amber-200 rounded-2xl p-6 text-center text-amber-900"><p class="font-bold">⚠️ Error de conexión con Firestore</p><p class="text-sm mt-1">' + error.message + '</p></div>';
     });
+
+    function conLimiteDeTiempo(promesa, ms = 8000) {
+      return Promise.race([
+        promesa,
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Tiempo agotado al contactar Firebase. Verifica que Firestore Database esté creada y las reglas permitan escritura.")), ms))
+      ]);
+    }
 
     document.getElementById("form-deseos").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -319,16 +333,16 @@
 
       try {
         if (editId) {
-          await updateDoc(doc(db, "ahijados", editId), datos);
-          window.mostrarToast("✅ ¡Tus deseos fueron actualizados!");
+          await conLimiteDeTiempo(updateDoc(doc(db, "ahijados", editId), datos));
+          window.mostrarToast("✅ ¡Tus deseos fueron actualizados en línea!");
         } else {
-          await addDoc(deseosRef, datos);
-          window.mostrarToast("🎄 ¡Tus deseos se guardaron en la lista!");
+          await conLimiteDeTiempo(addDoc(deseosRef, datos));
+          window.mostrarToast("🎄 ¡Tus deseos se guardaron en línea!");
         }
         window.cancelarEdicion();
         window.cambiarTab("buscar");
       } catch (err) {
-        window.mostrarToast("❌ Error al guardar: " + err.message);
+        window.mostrarToast("❌ " + err.message);
       } finally {
         btn.disabled = false;
         btn.textContent = "🎄 Guardar mis deseos";
