@@ -1,0 +1,34 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
+import { 
+  getFirestore, collection, addDoc, updateDoc, doc, onSnapshot, query, orderBy 
+} from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
+
+// 1. Pega aquí tu configuración obtenida en el Paso 1
+const firebaseConfig = {
+  apiKey: "TU_API_KEY",
+  authDomain: "tu-proyecto.firebaseapp.com",
+  projectId: "tu-proyecto",
+  storageBucket: "tu-proyecto.appspot.com",
+  messagingSenderId: "000000000000",
+  appId: "1:000000000000:web:abcdef123456"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const deseosRef = collection(db, "ahijados");
+
+// 2. Escuchar cambios en tiempo real (todos ven lo nuevo al instante)
+const q = query(deseosRef, orderBy("nombre", "asc"));
+onSnapshot(q, (snapshot) => {
+  const listaActualizada = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+  renderizarTarjetas(listaActualizada); // Llama a la función que dibuja la lista
+});
+
+// 3. Guardar un nuevo participante o actualizar uno existente
+async function guardarEnNube(datosParticipante, idExistente = null) {
+  if (idExistente) {
+    await updateDoc(doc(db, "ahijados", idExistente), datosParticipante);
+  } else {
+    await addDoc(deseosRef, datosParticipante);
+  }
+}
