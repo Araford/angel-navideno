@@ -9,6 +9,7 @@
     body {
       background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 45%, #14532d 100%);
       min-height: 100vh;
+      overflow-x: hidden;
     }
     @keyframes balanceo {
       0%, 100% { transform: rotate(-6deg); }
@@ -17,26 +18,52 @@
     .estampilla-animada {
       animation: balanceo 3s ease-in-out infinite;
     }
+    @keyframes caerNieve {
+      0% {
+        transform: translate3d(0, -12vh, 0) rotate(0deg);
+        opacity: 0;
+      }
+      12% {
+        opacity: 0.9;
+      }
+      88% {
+        opacity: 0.85;
+      }
+      100% {
+        transform: translate3d(28px, 108vh, 0) rotate(360deg);
+        opacity: 0;
+      }
+    }
+    .copo-nieve {
+      position: fixed;
+      top: -10vh;
+      color: #ffffff;
+      user-select: none;
+      pointer-events: none;
+      z-index: 5;
+      text-shadow: 0 0 6px rgba(255, 255, 255, 0.7);
+      animation-name: caerNieve;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+    }
   </style>
 </head>
 <body class="text-slate-800 antialiased pb-12">
 
-  <header class="max-w-4xl mx-auto pt-6 pb-6 px-4 text-white relative">
-    <div class="flex flex-col sm:flex-row items-center justify-center gap-5 sm:gap-6">
-      
-      <!-- FOTO PERSONALIZADA EN LA ESQUINA CON ESTAMPILLAS NAVIDEÑAS -->
-      <div class="relative shrink-0 group cursor-pointer" onclick="abrirFotoGrande()" title="Toca para ampliar la foto">
-        <!-- Estampilla superior izquierda (Gorro navideño) -->
-        <span class="absolute -top-4 -left-3 text-3xl sm:text-4xl drop-shadow-md select-none estampilla-animada z-10">🎅</span>
-        <!-- Estampilla superior derecha (Muérdago / brillo) -->
-        <span class="absolute -top-2 -right-3 text-2xl sm:text-3xl drop-shadow-md select-none z-10">✨</span>
-        <!-- Estampilla inferior izquierda (Regalo) -->
-        <span class="absolute -bottom-2 -left-2 text-2xl drop-shadow-md select-none z-10">🎁</span>
-        <!-- Estampilla inferior derecha (Árbol / Campana) -->
-        <span class="absolute -bottom-2 -right-2 text-2xl drop-shadow-md select-none z-10">🎄</span>
+  <!-- Capa de caída de nieve -->
+  <div id="capa-nieve" class="fixed inset-0 pointer-events-none overflow-hidden z-[5]" aria-hidden="true"></div>
 
-        <!-- Marco tipo postal navideña -->
-        <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl p-1.5 bg-gradient-to-tr from-amber-300 via-yellow-200 to-amber-400 shadow-2xl -rotate-2 group-hover:rotate-0 transition-transform">
+  <header class="relative z-10 max-w-4xl mx-auto pt-6 pb-6 px-4 text-white">
+    <div class="flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-7">
+      
+      <!-- FOTO PERSONALIZADA UN POCO MÁS GRANDE CON ESTAMPILLAS NAVIDEÑAS -->
+      <div class="relative shrink-0 group cursor-pointer" onclick="abrirFotoGrande()" title="Toca para ampliar la foto">
+        <span class="absolute -top-4 -left-3 text-4xl sm:text-5xl drop-shadow-md select-none estampilla-animada z-10">🎅</span>
+        <span class="absolute -top-2 -right-3 text-2xl sm:text-3xl drop-shadow-md select-none z-10">✨</span>
+        <span class="absolute -bottom-2 -left-2 text-2xl sm:text-3xl drop-shadow-md select-none z-10">🎁</span>
+        <span class="absolute -bottom-2 -right-2 text-2xl sm:text-3xl drop-shadow-md select-none z-10">🎄</span>
+
+        <div class="w-28 h-28 sm:w-36 sm:h-36 rounded-2xl p-1.5 bg-gradient-to-tr from-amber-300 via-yellow-200 to-amber-400 shadow-2xl -rotate-2 group-hover:rotate-0 transition-transform">
           <img
             id="foto-esquina"
             src="foto-familia.jpg"
@@ -45,7 +72,7 @@
             class="w-full h-full object-cover rounded-xl bg-red-900"
           />
         </div>
-        <span class="block text-center text-[10px] text-amber-200 mt-1.5 font-medium tracking-wide">
+        <span class="block text-center text-[11px] text-amber-200 mt-1.5 font-medium tracking-wide">
           🔍 Ver foto
         </span>
       </div>
@@ -81,7 +108,7 @@
     </div>
   </header>
 
-  <main class="max-w-4xl mx-auto px-4">
+  <main class="relative z-10 max-w-4xl mx-auto px-4">
 
     <!-- SECCIÓN 1: BUSCAR AHIJADO -->
     <section id="vista-buscar" class="space-y-5">
@@ -187,7 +214,7 @@
 
   </main>
 
-  <footer class="max-w-4xl mx-auto px-4 mt-10 text-center text-red-100/80 text-xs">
+  <footer class="relative z-10 max-w-4xl mx-auto px-4 mt-10 text-center text-red-100/80 text-xs">
     🎅 Hecho con cariño para el Intercambio Navideño • Familia Paz Oviedo 2026 🎄
   </footer>
 
@@ -208,6 +235,24 @@
 
   <script>
     window.participantes = [];
+
+    // Generar copos de nieve suaves sin afectar rendimiento en celulares
+    (function crearNieve() {
+      var capa = document.getElementById("capa-nieve");
+      if (!capa) return;
+      var cantidad = window.innerWidth < 640 ? 22 : 36;
+      var simbolos = ["❄", "•", "❅"];
+      for (var i = 0; i < cantidad; i++) {
+        var copo = document.createElement("span");
+        copo.className = "copo-nieve";
+        copo.textContent = simbolos[i % simbolos.length];
+        copo.style.left = (Math.random() * 100) + "%";
+        copo.style.fontSize = (10 + Math.random() * 12) + "px";
+        copo.style.animationDuration = (8 + Math.random() * 10) + "s";
+        copo.style.animationDelay = (-Math.random() * 10) + "s";
+        capa.appendChild(copo);
+      }
+    })();
 
     function abrirFotoGrande() {
       var srcActual = document.getElementById("foto-esquina").src;
